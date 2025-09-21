@@ -1,0 +1,50 @@
+steps:
+  # Enable required APIs
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
+    entrypoint: gcloud
+    args:
+      - "services"
+      - "enable"
+      - "aiplatform.googleapis.com"
+      - "language.googleapis.com"
+      - "texttospeech.googleapis.com"
+      - "speech.googleapis.com"
+      - "storage.googleapis.com"
+      - "run.googleapis.com"
+      - "cloudbuild.googleapis.com"
+
+  # Build the container image
+  - name: "gcr.io/cloud-builders/docker"
+    args: ["build", "-t", "gcr.io/$PROJECT_ID/startup-assessment-app", "."]
+
+  # Push the container image to Container Registry
+  - name: "gcr.io/cloud-builders/docker"
+    args: ["push", "gcr.io/$PROJECT_ID/startup-assessment-app"]
+
+  # Deploy container image to Cloud Run
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
+    entrypoint: gcloud
+    args:
+      - "run"
+      - "deploy"
+      - "startup-assessment-app"
+      - "--image"
+      - "gcr.io/$PROJECT_ID/startup-assessment-app"
+      - "--region"
+      - "us-central1"
+      - "--platform"
+      - "managed"
+      - "--allow-unauthenticated"
+      - "--port"
+      - "8080"
+      - "--memory"
+      - "2Gi"
+      - "--cpu"
+      - "2"
+      - "--max-instances"
+      - "10"
+      - "--set-env-vars"
+      - "GOOGLE_CLOUD_PROJECT_ID=$PROJECT_ID,GOOGLE_CLOUD_LOCATION=us-central1"
+
+images:
+  - "gcr.io/$PROJECT_ID/startup-assessment-app"
